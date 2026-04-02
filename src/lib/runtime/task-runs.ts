@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto';
-
 import {
   getQuantTaskPolicy,
   type QuantTaskKind,
@@ -49,6 +47,8 @@ export interface QuantTaskRun {
   error: QuantTaskError | null;
 }
 
+export type QuantTaskRunMap = Partial<Record<QuantTaskKind, QuantTaskRun>>;
+
 export interface CreateQuantTaskRunInput {
   userId: string;
   kind: QuantTaskKind;
@@ -74,6 +74,14 @@ export interface FailQuantTaskRunOptions extends QuantTaskRunUpdateOptions {
 
 function toIsoString(date: Date): string {
   return date.toISOString();
+}
+
+function createRunId(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+
+  return `qtr_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
 function sanitizeJsonValue(value: unknown): QuantJsonValue | undefined {
@@ -138,7 +146,7 @@ export function createQueuedTaskRun(input: CreateQuantTaskRunInput): QuantTaskRu
   const timestamp = toIsoString(now);
 
   return {
-    id: input.id ?? randomUUID(),
+    id: input.id ?? createRunId(),
     userId: input.userId,
     kind: input.kind,
     queue: policy.queue,
